@@ -142,6 +142,7 @@ class LinkedIn(Scraper):
             if len(job_cards) == 0:
                 return JobResponse(jobs=job_list)
 
+            page_jobs_added = 0
             for job_card in job_cards:
                 href_tag = job_card.find("a", class_="base-card__full-link")
                 if href_tag and "href" in href_tag.attrs:
@@ -157,14 +158,17 @@ class LinkedIn(Scraper):
                         job_post = self._process_job(job_card, job_id, fetch_desc)
                         if job_post:
                             job_list.append(job_post)
+                            page_jobs_added += 1
                         if not continue_search():
                             break
                     except Exception as e:
                         raise LinkedInException(str(e))
 
             if continue_search():
+                if page_jobs_added == 0:
+                    break
                 time.sleep(random.uniform(self.delay, self.delay + self.band_delay))
-                start += len(job_list)
+                start += len(job_cards)
 
         job_list = job_list[: scraper_input.results_wanted]
         return JobResponse(jobs=job_list)

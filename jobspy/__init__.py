@@ -51,6 +51,7 @@ def scrape_jobs(
     Scrapes job data from job boards concurrently
     :return: Pandas DataFrame containing job data
     """
+    log = create_logger("JobSpy")
     SCRAPER_MAPPING = {
         Site.LINKEDIN: LinkedIn,
         Site.INDEED: Indeed,
@@ -117,7 +118,13 @@ def scrape_jobs(
         }
 
         for future in as_completed(future_to_site):
-            site_value, scraped_data = future.result()
+            site = future_to_site[future]
+            try:
+                site_value, scraped_data = future.result()
+            except Exception as exc:
+                log.error(f"{site.value} scraper failed: {exc}")
+                site_to_jobs_dict[site.value] = JobResponse(jobs=[])
+                continue
             site_to_jobs_dict[site_value] = scraped_data
 
     jobs_dfs: list[pd.DataFrame] = []
